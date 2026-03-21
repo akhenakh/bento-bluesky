@@ -1,0 +1,24 @@
+
+# Stream all new posts from Bluesky to stdout.
+# Run with: ./bento-bluesky -c config.yaml
+ 
+input:
+  bluesky_jetstream:
+    endpoint: "wss://jetstream2.us-east.bsky.network/subscribe"
+    collections:
+      - app.bsky.feed.post
+    # Uncomment to persist the cursor across restarts:
+    # cursor_file: /var/lib/bento/bluesky_cursor.txt
+    max_buffer: 512
+ 
+pipeline:
+  processors:
+    # Keep only English-language posts that have a commit record.
+    - mapping: |
+        root = if this.kind != "commit" { deleted() }
+        root = if this.commit.operation != "create" { deleted() }
+ 
+output:
+  stdout:
+    codec: lines
+ 

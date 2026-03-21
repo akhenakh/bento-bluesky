@@ -1,0 +1,26 @@
+input:
+  bluesky_jetstream:
+    endpoint: "wss://jetstream2.us-east.bsky.network/subscribe"
+    collections:
+      - app.bsky.feed.post
+      - community.lexicon.location.geo
+      - community.lexicon.location.venue
+    cursor_file: /var/lib/bento/cursor.txt
+
+pipeline:
+  processors:
+    - mapping: |
+        let collection = this.commit.collection | ""
+        let text = (this.commit.record.text | "").lowercase()
+        let tags = this.commit.record.tags | []
+        let geo_keywords = ["new york","london","paris","tokyo","#nyc","#london","#geo","#location"]
+
+        root = match {
+          $collection.contains("community.lexicon.location") => this,
+          $collection == "app.bsky.feed.post" && $geo_keywords.any(k -> $text.contains(k) || $tags.any(t -> t.string().lowercase() == k)) => this,
+          _ => deleted(),
+        }
+
+output:
+  stdout:
+    codec: lines
